@@ -23,7 +23,7 @@ Bot 连接时会检查总群并自动接受尚未处理的总群邀请。QQ 需�
 - osu!mania 谱面分析、成绩卡片和预览
 - QQ 群管理、帮助、群文件整理与贴纸功能
 - Discord、Telegram 的跨平台适配代码，当前启动配置仅注册 OneBot V11
-- Baka666_web 网页聊天节点，默认自动接入；也可设置 `BAKA666_WEB_ENABLED=false` 关闭
+- Baka666_web 浏览器版由 MalodySite 独立托管，以本地 WASM 运行已移植的谱面工具；它不连接此 Bot，也不代表所有插件都已适配
 
 谱面格式转换指令支持以下别名：
 
@@ -55,7 +55,7 @@ if (-not (Test-Path config\adapters.env)) { Copy-Item config\adapters.env.exampl
 if (-not (Test-Path config\malody.env)) { Copy-Item config\malody.env.example config\malody.env }
 ```
 
-在 `.env` 中设置 `SUPERUSERS` 和需要的 API 配置。`config/malody.env` 用于 Malody 下载账号配置。Discord、Telegram 和 Baka666_web 配置保存在 `config/adapters.env`。网页适配器默认启用，Bot 启动后会自动连接 `malody.top` 并接收网页任务；无需接入时设置 `BAKA666_WEB_ENABLED=false`。
+在 `.env` 中设置 `SUPERUSERS` 和需要的 API 配置。`config/malody.env` 用于 Malody 下载账号配置。Discord、Telegram 配置保存在 `config/adapters.env`。网页 WASM 版本由 MalodySite 独立托管；本仓库不接收网页聊天消息，也不为网页调度 Bot 节点或运行插件。
 
 先启动 NapCat：
 
