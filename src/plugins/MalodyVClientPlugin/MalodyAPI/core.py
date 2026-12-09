@@ -2,12 +2,10 @@
 Malody API 公共模块：请求工具、常量、通用方法
 所有配置从 Nonebot2 .env 读取，一处定义全局使用。
 """
-import json
 import time
 import requests
 from typing import Optional
 from nonebot import get_driver
-from src.plugins.multiplatform.web_context import current_web_task
 
 _config = get_driver().config
 
@@ -25,71 +23,6 @@ HEADERS = {
     "Connection": "Keep-Alive, TE",
     "TE": "identity",
 }
-
-
-def _web_api_request(
-    method: str,
-    path: str,
-    params: dict,
-    data: dict,
-    *,
-    use_store: bool,
-    timeout: int | None = None,
-    files: dict | None = None,
-) -> dict:
-    web_task = current_web_task.get()
-    if web_task is None:
-        raise RuntimeError("网页 Malody API 请求缺少任务上下文")
-
-    clean_params = {
-        key: value
-        for key, value in params.items()
-        if key not in {"key", "uid", "api"}
-    }
-    clean_data = {
-        key: value
-        for key, value in data.items()
-        if key not in {"key", "uid", "api"}
-    }
-    payload = {
-        "method": method,
-        "path": path,
-        "params": clean_params,
-        "data": clean_data,
-        "use_store": use_store,
-    }
-    url = f"{web_task.api_base}/worker/tasks/{web_task.task_id}/malody"
-    headers = {"X-Baka666-Task-Grant": web_task.task_grant}
-    request_timeout = timeout or DEFAULT_TIMEOUT
-
-    if files:
-        response = requests.post(
-            url,
-            data={"payload": json.dumps(payload)},
-            files=files,
-            headers=headers,
-            timeout=request_timeout,
-            allow_redirects=False,
-        )
-    else:
-        response = requests.post(
-            url,
-            json=payload,
-            headers=headers,
-            timeout=request_timeout,
-            allow_redirects=False,
-        )
-    response.raise_for_status()
-    envelope = response.json()
-    if not envelope.get("success"):
-        raise RuntimeError(envelope.get("error") or "Malody API 请求失败")
-    result = envelope.get("data")
-    if not isinstance(result, dict):
-        raise RuntimeError("Malody API 返回格式无效")
-    if result.get("code") != 0:
-        raise RuntimeError(f"API {path} failed: {result}")
-    return result
-
 
 def _get(
     path: str,
@@ -112,15 +45,6 @@ def _get(
         request_params["key"] = access_token
         request_params["uid"] = uid
     request_params["t"] = int(time.time())
-    if current_web_task.get() is not None:
-        return _web_api_request(
-            "GET",
-            path,
-            request_params,
-            {},
-            use_store=use_store,
-            timeout=timeout,
-        )
     url = f"{api_base}/api/{path}"
     resp = requests.get(url, params=request_params, headers=HEADERS, verify=False, timeout=timeout)
     resp.raise_for_status()
@@ -154,15 +78,6 @@ def _post(
     # 匹配客户端行为: 有 bver 时自动附加 ver
     if data and "bver" in data and "ver" not in data:
         data["ver"] = VER
-    if current_web_task.get() is not None:
-        return _web_api_request(
-            "POST",
-            path,
-            params,
-            data,
-            use_store=use_store,
-            timeout=timeout,
-        )
     resp = requests.post(url, params=params, data=data, headers=HEADERS, verify=False, timeout=timeout)
     resp.raise_for_status()
     result = resp.json()
@@ -179,19 +94,6 @@ def _upload(
     timeout: int | None = None,
 ) -> dict:
     timeout = timeout or DEFAULT_TIMEOUT
-    if current_web_task.get() is not None:
-        use_store = "api" in params
-        result = _web_api_request(
-            "POST",
-            path,
-            params,
-            {},
-            use_store=use_store,
-            timeout=timeout,
-            files=files,
-        )
-        return result
-
     response = requests.post(
         f"{API_BASE}/api/{path}",
         params=params,
